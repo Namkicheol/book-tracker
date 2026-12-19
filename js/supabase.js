@@ -33,7 +33,7 @@
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: true, // OAuth callback 자동 처리
+          detectSessionInUrl: !window.NativeBridge?.isNative, // Native callbacks are exchanged by the bridge.
           flowType: 'pkce'
         }
       });
@@ -72,24 +72,37 @@
     } catch (e) { return null; }
   }
 
+  var signingIn = false;
   async function signIn(provider) {
     if (!client) { alert('로그인 연결을 확인해 주세요.'); return null; }
+    if (signingIn || window.NativeBridge?.isAuthBusy) return null;
+    signingIn = true;
     try {
-      const options = { redirectTo: getRedirectTo() };
+      const native = window.NativeBridge?.isNative;
+      if (native) await window.NativeBridge.initAuth(client);
+      const options = native
+        ? { redirectTo: window.NativeBridge.redirectTo, skipBrowserRedirect: true }
+        : { redirectTo: getRedirectTo() };
       if (provider === 'kakao') options.scopes = 'profile_nickname profile_image';
       const result = await client.auth.signInWithOAuth({ provider: provider, options: options });
       if (result.error) throw result.error;
+      if (native) {
+        const oauthURL = new URL(result.data?.url);
+        if (oauthURL.origin !== new URL(url).origin || oauthURL.pathname !== '/auth/v1/authorize') throw new Error('Invalid OAuth URL');
+        await window.NativeBridge.openOAuth(oauthURL.href);
+      }
       return result;
     } catch (e) {
       alert(provider === 'google' ? '구글 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요. 카카오 로그인이나 로그인 없이도 서재를 사용할 수 있어요.' : '로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
       return null;
-    }
+    } finally { signingIn = false; }
   }
   function signInWithKakao() { return signIn('kakao'); }
   function signInWithGoogle() { return signIn('google'); }
 
   async function signOut() {
     if (!client) return;
+    if (window.NativeBridge?.isNative) await window.NativeBridge.beforeSignOut();
     return client.auth.signOut();
   }
 
@@ -175,4 +188,5 @@
     getPublicLibraryFeed: getPublicLibraryFeed,
     getPublicLibraryBooks: getPublicLibraryBooks
   };
+  if (client && window.NativeBridge?.isNative) void window.NativeBridge.initAuth(client).catch(function () { alert('앱 로그인 연결을 준비하지 못했어요. 앱을 다시 열어 주세요.'); });
 })();

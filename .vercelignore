@@ -13,3 +13,9 @@ output/
 .omc/
 *.md
 *.sql
+
+# Native projects are packaged separately from the website.
+ios/
+android/
+native/
+www/

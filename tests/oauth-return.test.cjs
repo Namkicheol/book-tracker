@@ -24,3 +24,14 @@ test('nested detail URLs remain on the same app origin and directory',async()=>{
   assert.equal(calls[0].options.redirectTo,'https://moms.test/app/index.html');
   assert.equal(calls[0].options.scopes,'profile_nickname profile_image');
 });
+test('native OAuth uses PKCE custom callback and opens only the configured auth endpoint',async()=>{
+ const calls=[],opened=[],notices=[];let config;
+ const bridge={isNative:true,redirectTo:'io.github.namkicheol.momsbooks://auth/callback',initAuth:async()=>{},openOAuth:async url=>opened.push(url)};
+ const client = { auth: { signInWithOAuth: async options => {
+   calls.push(options);
+   return {data:{url:'https://test.invalid/auth/v1/authorize?provider=google'}};
+ } } };
+ const window = {NativeBridge:bridge,location:{},supabase:{createClient:(_url,_key,options)=>{config=options;return client;}}};
+ vm.runInNewContext(fs.readFileSync('js/supabase.js','utf8'),{window,URL,SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'fixture',console,alert:message=>notices.push(message)});
+ await window.SB.signInWithGoogle();assert.equal(calls[0].options.skipBrowserRedirect,true);assert.equal(calls[0].options.redirectTo,bridge.redirectTo);assert.equal(config.auth.detectSessionInUrl,false);assert.equal(config.auth.flowType,'pkce');assert.equal(opened.length,1);assert.equal(notices.length,0);
+});

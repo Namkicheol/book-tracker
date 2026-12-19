@@ -558,6 +558,7 @@
 
   var activeSignInUser = null;
   async function handleSignIn(user) {
+    if (window.NativeBridge?.isNative && window.NativeBridge.isAuthBusy) return;
     if (!window.Sync || !window.Storage || activeSignInUser === user.id) return;
     activeSignInUser = user.id;
     try {

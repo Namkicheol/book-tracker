@@ -1223,8 +1223,7 @@
       } finally {
         if (!closed && request === revision) {
           rendering = false;
-          downloadButton.disabled = false;
-          shareButton.disabled = sharing;
+          downloadButton.disabled = shareButton.disabled = sharing;
         }
       }
     };
@@ -1235,8 +1234,22 @@
       regenerate();
     }));
 
-    modal.querySelector('#shareCardDownload').addEventListener('click', () => {
-      if (!ensureOwner() || rendering) return;
+    modal.querySelector('#shareCardDownload').addEventListener('click', async () => {
+      if (!ensureOwner() || sharing || rendering) return;
+      if (window.NativeBridge?.isNative) {
+        if (sharing) return;
+        sharing = true;
+        downloadButton.disabled = shareButton.disabled = true;
+        try {
+          const result = await window.NativeBridge.shareImage(blob, { title: '맘스북스 독서 기록' });
+          if (ensureOwner() && !result.cancelled) showToast('선택한 앱에서 저장을 완료해 주세요.');
+        } catch (_) { showToast('이미지를 저장하지 못했어요. 다시 시도해 주세요.'); }
+        finally {
+          sharing = false;
+          if (!closed && !rendering) downloadButton.disabled = shareButton.disabled = false;
+        }
+        return;
+      }
       const a = document.createElement('a');
       a.href = imgUrl;
       a.download = `momsbooks_${applied.layout}_${new Date().toISOString().slice(0,10)}.png`;
@@ -1248,8 +1261,13 @@
     modal.querySelector('#shareCardShare').addEventListener('click', async () => {
       if (!ensureOwner() || sharing || rendering) return;
       sharing = true;
-      shareButton.disabled = true;
+      downloadButton.disabled = shareButton.disabled = true;
       try {
+        if (window.NativeBridge?.isNative) {
+          const result = await window.NativeBridge.shareImage(blob, { title: '맘스북스 독서 기록', text: `${name}의 독서 기록 · 맘스북스` });
+          if (ensureOwner() && result.success) close();
+          return;
+        }
         const file = new File([blob], 'momsbooks_share.png', { type: 'image/png' });
         if (navigator.share && navigator.canShare?.({ files: [file] })) {
           await navigator.share({
@@ -1265,7 +1283,7 @@
         if (e.name !== 'AbortError') showToast('공유하지 못했어요. 이미지 저장을 이용해 주세요.');
       } finally {
         sharing = false;
-        if (!closed && !rendering) shareButton.disabled = false;
+        if (!closed && !rendering) downloadButton.disabled = shareButton.disabled = false;
       }
     });
   }

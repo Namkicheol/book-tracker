@@ -68,6 +68,10 @@ test('stale profile logout cannot sign out a different account',async()=>{
 test('monthly goal is capped at the displayed maximum',async()=>{
  const a=setup(),m=await a.open();m.querySelector('#apvName').value='별명';m.querySelector('#apvGoal').value='999';await m.querySelector('#apvSave').listeners.click();assert.equal(a.calls[0].monthly_goal,200);
 });
+test('native callback defers onboarding until bridge navigation completes',async()=>{
+ const a=setup({profile:null});a.window.NativeBridge={isNative:true,isAuthBusy:true};await a.handle();assert.equal(a.elements.has('authProfileModal'),false);assert.equal(a.values.has('_profileSetupPending_u'),false);
+ a.window.NativeBridge.isAuthBusy=false;const pending=a.handle();await new Promise(resolve=>setImmediate(resolve));assert.ok(a.elements.get('authProfileModal'));a.elements.get('authProfileModal').querySelector('#apvCancel').listeners.click();await pending;
+});
 
 test('a profile lookup finishing after an account switch cannot open setup for the new account',async()=>{
  let finishLookup;
