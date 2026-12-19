@@ -19,6 +19,8 @@ const LIBRARY_BASE = 'https://www.data4library.kr/api';
 const ALLOWED_ORIGINS = [
   'https://namkicheol.github.io',
   'https://book-tracker-git-main-namkicheols-projects.vercel.app',
+  'capacitor://localhost',
+  'https://localhost',
   'http://localhost:8080',
   'http://127.0.0.1:8080',
   'http://localhost:5173',
