@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.namkicheol.momsbooks",
+  "appName": "맘스북스",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "server": { "hostname": "localhost" },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "automatic" }
+}

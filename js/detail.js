@@ -583,7 +583,10 @@
     const filename = `독서기록_${String(bookData.title || '책').replace(/[^가-힣a-zA-Z0-9]/g, '_').slice(0,70)}.png`;
     download.onclick = async () => {
       busy(true);
-      try { await downloadCanvas(currentCanvas, filename); showToast('독서 카드 저장을 시작했어요.'); }
+      try {
+        const result = await downloadCanvas(currentCanvas, filename);
+        if (!result?.cancelled) showToast(window.NativeBridge?.isNative ? '선택한 앱에서 저장을 완료해 주세요.' : '독서 카드 저장을 시작했어요.');
+      }
       catch (_) { showToast('저장하지 못했어요. 다시 시도해 주세요.'); }
       finally { busy(false); }
     };

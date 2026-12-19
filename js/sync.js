@@ -105,7 +105,7 @@
     if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION' && event !== 'SIGNED_OUT') return;
     var userId = session && session.user ? session.user.id : null;
     try {
-      if (activateOwner(userId) && window.location && typeof window.location.reload === 'function') window.location.reload();
+      if (activateOwner(userId) && !(window.NativeBridge?.isNative && window.NativeBridge.isAuthBusy) && window.location && typeof window.location.reload === 'function') window.location.reload();
     } catch (e) { console.warn('[Sync] 계정별 저장 공간을 전환하지 못했습니다.'); }
   }
 

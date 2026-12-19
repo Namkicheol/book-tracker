@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-function setup(navigator = {}) {
-  const window = {}, clicks = [];
+function setup(navigator = {}, bridge) {
+  const window = {NativeBridge:bridge}, clicks = [];
   vm.runInNewContext(fs.readFileSync('js/share-template-new.js','utf8'), {
     window, navigator, File, WeakMap, setTimeout: fn => fn(),
     URL: {createObjectURL:()=> 'blob:card',revokeObjectURL(){}},
@@ -40,4 +40,12 @@ test('failed encoding never opens a share sheet or download',async()=>{
 test('download reuses prepared PNG',async()=>{
   const {api,clicks}=setup();const card=canvas();await api.prepareShareCanvas(card);
   await api.downloadCanvas(card,'card.png');assert.equal(card.calls,1);assert.deepEqual(clicks,['card.png']);
+});
+
+test('native sharing and saving use file bridge instead of browser downloads',async()=>{
+  const calls=[];const bridge={isNative:true,shareImage:async(blob,options)=>{calls.push({blob,options});return {success:false,cancelled:true}}};
+  const {api,clicks}=setup({},bridge);const card=canvas();await api.prepareShareCanvas(card);
+  assert.equal((await api.shareToAll(card,'card.png','책')).cancelled,true);
+  assert.equal((await api.downloadCanvas(card,'card.png')).cancelled,true);
+  assert.equal(calls.length,2);assert.equal(clicks.length,0);assert.equal(card.calls,1);
 });
